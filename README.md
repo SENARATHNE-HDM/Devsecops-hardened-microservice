@@ -1,38 +1,99 @@
-#  Hardened Containerized Microservice & DevSecOps CI Pipeline
+# Hardened Containerized Microservice & DevSecOps CI Pipeline
 
-A production-ready Python Flask microservice containerized with security hardening and automated vulnerability gating via GitHub Actions and Trivy.
+![CI Security Gate](https://github.com/SENARATHNE-HDM/devsecops-hardened-microservice/actions/workflows/devsecops-pipeline.yml/badge.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Python](https://img.shields.io/badge/Python-3.12--alpine-blue.svg)
+![Security](https://img.shields.io/badge/Trivy-0%20High%2FCritical-brightgreen.svg)
 
-## Key Security & Optimization Highlights
-- **Minimal Base Image:** Migrated from `python:3.12-slim` (Debian) to `python:3.12-alpine`, reducing image footprint by **52%** (`198MB` to `94.5MB`).
-- **Zero Known HIGH/CRITICAL CVEs:** Automated OS package patching (`apk upgrade`) verified by Trivy (`0 HIGH, 0 CRITICAL`).
-- **Least Privilege Execution:** Configured dedicated non-root `appuser` inside the container (`whoami` verified as `appuser`).
-- **Automated CI Security Gate:** GitHub Actions builds the image, blocks builds on any fixable `HIGH`/`CRITICAL` CVE (`--exit-code 1`), and runs automated non-root and HTTP health checks.
+A production-ready Python Flask microservice hardened using **Alpine Linux**, **least-privilege non-root execution**, and an **automated Trivy vulnerability security gate** in GitHub Actions.
+
+> **Engineering Case Study:** [Read the full architecture & hardening walkthrough on Medium](https://medium.com/@dewsjgh/beyond-it-works-on-my-machine-hardening-a-python-flask-microservice-with-automated-ci-security-87ac350f3106)
+
+![Hardened Flask Microservice Architecture](screenshots/banner.jpeg)
+
+---
+
+## Security & Optimization Highlights
+
+- **Minimal Attack Surface:** Migrated base image from `python:3.12-slim` (Debian 13.8) to `python:3.12-alpine` (Alpine 3.24.4) and enforced `.dockerignore`, cutting image footprint by **52% (`198 MB` → `94.5 MB`)**.
+- **Zero Known Vulnerabilities:** Automated OS-level patching (`apk upgrade --no-cache`) eliminated all **54 baseline vulnerabilities**, verified via Trivy (`0 HIGH`, `0 CRITICAL`).
+- **Least-Privilege Runtime:** Created a dedicated system user (`appuser`) and transferred `/app` ownership so the Flask application never runs with `root` privileges.
+- **Automated CI Security Gate:** Every push to `main` triggers a GitHub Actions pipeline that builds the image, fails the build on any fixable `HIGH` or `CRITICAL` CVE (`--exit-code 1`), and runs automated runtime user and HTTP health checks.
+
+---
 
 ## Before vs. After Hardening Metrics
-| Metric | v1 (`python:3.12-slim`) | v2 (`python:3.12-alpine` + Patched) |
-| :--- | :--- | :--- |
-| **Image Disk Size** | 198 MB | **94.5 MB (-52%)** |
-| **HIGH / CRITICAL CVEs** | 54 HIGH, 0 CRITICAL | **0 HIGH, 0 CRITICAL** |
-| **Runtime User** | `appuser` (Non-Root) | `appuser` (Non-Root) |
 
-## Verification & Screenshots
+| Metric | Baseline (`v1` — Debian Slim) | Hardened (`v2` — Alpine + Patched) | Impact |
+| :--- | :--- | :--- | :--- |
+| **Base Image** | `python:3.12-slim` | `python:3.12-alpine` | Minimal OS footprint |
+| **Image Disk Size** | `198 MB` | `94.5 MB` | **-52% size reduction** |
+| **Vulnerabilities (Trivy)** | `54` (`54 HIGH`, `0 CRITICAL`) | **`0`** (`0 HIGH`, `0 CRITICAL`) | **100% CVEs resolved** |
+| **Container Runtime User** | `root` (High Risk) | `appuser` (Non-Root) | Least-privilege enforced |
+| **Security Verification** | Manual local check | Automated GitHub Actions Gate | Zero-trust CI enforcement |
 
-### 1. Vulnerability Scan Before Hardening
-*Before hardening: Trivy scan on `my-secure-app:v1` (Debian 13.8) showing 54 vulnerabilities before migrating to Alpine and patching.*
-![Before Hardening Trivy Scan](screenshots/v1-debian-scan.png)
+---
 
-### 2. Docker Image Footprint Reduction
-*Image size comparison: `my-secure-app:v2` reduced to 94.5 MB compared to 198 MB for `my-secure-app:v1` (~52% smaller footprint).*
-![Docker Image Size Comparison](screenshots/docker-image-sizes.png)
+## Repository Structure
 
-### 3. Vulnerability Scan After Hardening
-*After hardening: Trivy scan on `my-secure-app:v2` (Alpine 3.24.4) showing 0 vulnerabilities across OS and Python packages.*
-![After Hardening Trivy Scan](screenshots/v2-alpine-scan.png)
+```text
+devsecops-hardened-microservice/
+├── .github/
+│   └── workflows/
+│       └── devsecops-pipeline.yml   # Automated Docker build, Trivy scan & runtime tests
+├── screenshots/                     # Scan logs & verification evidence
+├── .dockerignore                    # Excludes unnecessary files from build context
+├── .gitignore
+├── app.py                           # Python Flask microservice
+├── Dockerfile                       # Hardened multi-layer Alpine container definition
+├── LICENSE                          # MIT License
+├── README.md
+└── requirements.txt                 # Pinned Python dependencies
+```
 
-### 4. Microservice Runtime Verification
-*Live microservice check: Flask app running inside the container and responding on `localhost:8080`.*
-![Running Microservice](screenshots/app-running.png)
+---
 
-### 5. Automated GitHub Actions CI Pipeline
-*Automated CI/CD gate: GitHub Actions `DevSecOps Container CI Pipeline` passing in 37s with a green checkmark.*
-![GitHub Actions CI Pipeline](screenshots/github-actions-pass.png)
+## Quick Start (Local Build & Verification)
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/SENARATHNE-HDM/devsecops-hardened-microservice.git](https://github.com/SENARATHNE-HDM/devsecops-hardened-microservice.git)
+   cd devsecops-hardened-microservice
+   ```
+
+2. **Build the hardened image:**
+   ```bash
+   docker build -t my-secure-app:v2 .
+   ```
+
+3. **Scan with Trivy (enforce 0 HIGH/CRITICAL):**
+   ```bash
+   docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+     aquasecurity/trivy:latest image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 my-secure-app:v2
+   ```
+
+4. **Run and verify non-root runtime & HTTP response:**
+   ```bash
+   docker run -d --name project1-v2 -p 8080:8080 my-secure-app:v2
+   docker exec project1-v2 whoami   # Expected output: appuser
+   curl http://localhost:8080       # Expected output: HTTP 200 OK
+   ```
+
+---
+
+## Verification & Engineering Proof
+
+### 1. Baseline Vulnerability Scan (`v1` — 54 Vulnerabilities)
+![Baseline Trivy Scan](screenshots/trivy-v1.jpeg)
+
+### 2. Image Footprint Reduction (`198 MB` → `94.5 MB`)
+![Docker Image Size](screenshots/docker-size.jpeg)
+
+### 3. Hardened Vulnerability Scan (`v2` — 0 Vulnerabilities)
+![Hardened Trivy Scan](screenshots/trivy-v2.jpeg)
+
+### 4. Least-Privilege Runtime & Endpoint Verification
+![Runtime Verification](screenshots/runtime-verify.jpeg)
+
+### 5. Automated GitHub Actions Security Gate
+![CI Pipeline Summary](screenshots/ci-trivy-summary.jpeg)
