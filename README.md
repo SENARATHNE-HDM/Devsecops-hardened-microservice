@@ -1,4 +1,4 @@
-# Project 1: Hardened Containerized Microservice & DevSecOps CI Pipeline
+#  Hardened Containerized Microservice & DevSecOps CI Pipeline
 
 A production-ready Python Flask microservice containerized with security hardening and automated vulnerability gating via GitHub Actions and Trivy.
 
