@@ -1,0 +1,34 @@
+name: DevSecOps Container CI Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-scan-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build hardened Docker image
+        run: docker build -t my-secure-app:${{ github.sha }} .
+
+      - name: Run Trivy Vulnerability Gate (HIGH & CRITICAL)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 my-secure-app:${{ github.sha }}
+
+      - name: Verify Non-Root User & HTTP Endpoint
+        run: |
+          docker run -d --name ci-test -p 8080:8080 my-secure-app:${{ github.sha }}
+          sleep 3
+          USER_CHECK=$(docker exec ci-test whoami)
+          echo "Container running as: $USER_CHECK"
+          test "$USER_CHECK" = "appuser"
+          curl -f http://localhost:8080
+          docker rm -f ci-test
