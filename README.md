@@ -14,3 +14,25 @@ A production-ready Python Flask microservice containerized with security hardeni
 | **Image Disk Size** | 198 MB | **94.5 MB (-52%)** |
 | **HIGH / CRITICAL CVEs** | 54 HIGH, 0 CRITICAL | **0 HIGH, 0 CRITICAL** |
 | **Runtime User** | `appuser` (Non-Root) | `appuser` (Non-Root) |
+
+## Verification & Screenshots
+
+### 1. Vulnerability Scan Before Hardening
+*Before hardening: Trivy scan on `my-secure-app:v1` (Debian 13.8) showing 54 vulnerabilities before migrating to Alpine and patching.*
+![Before Hardening Trivy Scan](screenshots/v1-debian-scan.png)
+
+### 2. Docker Image Footprint Reduction
+*Image size comparison: `my-secure-app:v2` reduced to 94.5 MB compared to 198 MB for `my-secure-app:v1` (~52% smaller footprint).*
+![Docker Image Size Comparison](screenshots/docker-image-sizes.png)
+
+### 3. Vulnerability Scan After Hardening
+*After hardening: Trivy scan on `my-secure-app:v2` (Alpine 3.24.4) showing 0 vulnerabilities across OS and Python packages.*
+![After Hardening Trivy Scan](screenshots/v2-alpine-scan.png)
+
+### 4. Microservice Runtime Verification
+*Live microservice check: Flask app running inside the container and responding on `localhost:8080`.*
+![Running Microservice](screenshots/app-running.png)
+
+### 5. Automated GitHub Actions CI Pipeline
+*Automated CI/CD gate: GitHub Actions `DevSecOps Container CI Pipeline` passing in 37s with a green checkmark.*
+![GitHub Actions CI Pipeline](screenshots/github-actions-pass.png)
